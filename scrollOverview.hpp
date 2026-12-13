@@ -84,6 +84,7 @@ class CScrollOverview : public IOverview {
     void   onWorkspaceChange();
     void   renderGlobalWallpaper(Render::CRenderContext& ctx, PHLMONITOR monitor, const Time::steady_tp& now);
     void   renderWallpaperLayers(PHLMONITOR monitor, const CBox& workspaceBox, float renderScale, const Time::steady_tp& now, float alpha = 1.F);
+    void   renderWidgetLayers(PHLMONITOR monitor, const CBox& workspaceBox, float renderScale, const Time::steady_tp& now, float alpha = 1.F);
     void   updateBackdropBlurCache(PHLMONITOR monitor, int wallpaperMode, const Time::steady_tp& now);
     void   renderBackdropBlurCache(PHLMONITOR monitor);
     void   renderWorkspaceBackground(PHLMONITOR monitor, size_t workspaceIdx, size_t activeIdx, float workspacePitch, float renderScale, int wallpaperMode, const Time::steady_tp& now);
@@ -182,6 +183,7 @@ class CScrollOverview : public IOverview {
     bool   overviewBlurStateValid   = false;
     float  lastOverviewBlurScale    = 1.F;
     int    lastBackdropWallpaperMode = -1;
+    std::vector<std::pair<const void*, uint32_t>> lastBackdropWallpaperStack;
     Vector2D lastOverviewBlurViewOffset = Vector2D{};
     SP<Render::IFramebuffer> backdropBlurFB;
 
@@ -248,6 +250,7 @@ class CScrollOverview : public IOverview {
     bool                             usesSubmapKeybinds = false;
     bool                             submapActive = false;
     uint32_t                         submapMouseClickButton = 0;
+    std::string                      submapName;
     std::string                      previousSubmapName;
     int                              previousNoWarps = 0;
     int                              previousWarpOnChangeWorkspace = 0;

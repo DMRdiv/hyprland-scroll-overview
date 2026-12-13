@@ -29,6 +29,12 @@ enum class EScrollAction {
     COLUMN,
 };
 
+enum class EWallpaperLayer {
+    AUTO,
+    BACKGROUND,
+    BOTTOM,
+};
+
 void registerDispatcher(const std::string& name, TDispatcher dispatcher);
 void registerGesture(TGestureRegistrar gestureRegistrar, TGestureKeyword gestureKeyword);
 void registerConfig();
@@ -101,6 +107,7 @@ int           getGestureDistance(PHLMONITOR monitor);
 float         getScale(PHLMONITOR monitor);
 int           getWorkspaceGap(PHLMONITOR monitor);
 ELayout       getLayout(PHLMONITOR monitor);
+std::string   getSubmapName();
 bool          getCrossMonitorDrag(PHLMONITOR monitor);
 int           getScrollEventDelay(PHLMONITOR monitor);
 bool          getLeftHanded(PHLMONITOR monitor);
@@ -110,6 +117,7 @@ float         getTouchpadScrollFactor(PHLMONITOR monitor);
 EScrollAction getVerticalScrollAction(ELayout layout, PHLMONITOR monitor);
 EScrollAction getHorizontalScrollAction(ELayout layout, PHLMONITOR monitor);
 int           getWallpaperMode(PHLMONITOR monitor);
+EWallpaperLayer getWallpaperLayer(PHLMONITOR monitor);
 bool          getBlur(PHLMONITOR monitor);
 ::Config::CCssGapData getCssGapData(const std::string& name);
 int          getShadowEnabled(PHLMONITOR monitor);

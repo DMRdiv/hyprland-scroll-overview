@@ -210,6 +210,10 @@ std::optional<std::string> configureMonitor(lua_State* L, const std::string& out
 
             const auto path = prefix.empty() ? key : prefix + ":" + key;
             const auto name = "plugin:scrolloverview:" + path;
+            if (name == "plugin:scrolloverview:submap_name") {
+                lua_pop(L, 2);
+                return "'" + path + "' is global and cannot be set per monitor";
+            }
             if (const auto definition = g_configDefinitions.find(name); definition != g_configDefinitions.end()) {
                 auto value = ::Config::Lua::fromGenericValue(definition->second);
                 if (!value) {
@@ -424,6 +428,7 @@ static void defineConfigValues() {
     addValue(makeShared<CStringValue>("plugin:scrolloverview:layout", "overview layout", Hyprlang::STRING{"vertical"}));
     addValue(makeShared<CBoolValue>("plugin:scrolloverview:cross_monitor_drag", "enable cross-monitor window dragging", false));
     addValue(makeShared<CBoolValue>("plugin:scrolloverview:auto_open_on_drag", "open overview when a native move drag starts", false));
+    addValue(makeShared<CStringValue>("plugin:scrolloverview:submap_name", "submap activated while the overview is open", Hyprlang::STRING{"scrolloverview"}));
     addValue(makeShared<CIntValue>("plugin:scrolloverview:input:scroll_event_delay", "minimum delay (ms) between discrete scroll steps (wheel workspace nav and trackpad focus stepping)", 200, SIntValueOptions{.min = 0}));
     addValue(makeShared<CFloatValue>("plugin:scrolloverview:input:touchpad_scroll_factor", "overview touchpad scroll factor", 1.F,
                                      SFloatValueOptions{.min = 0.F}));
@@ -436,6 +441,7 @@ static void defineConfigValues() {
     addValue(makeShared<CIntValue>("plugin:scrolloverview:input:drag_threshold", "overview drag threshold", 10,
                                    SIntValueOptions{.min = 0}));
     addValue(makeShared<CIntValue>("plugin:scrolloverview:wallpaper", "wallpaper mode", 0, SIntValueOptions{.min = 0, .max = 2}));
+    addValue(makeShared<CStringValue>("plugin:scrolloverview:wallpaper_layer", "wallpaper layer detection: auto, background, or bottom", Hyprlang::STRING{"auto"}));
     addValue(makeShared<CBoolValue>("plugin:scrolloverview:blur", "blur the overview wallpaper", false));
     addValue(makeShared<CBoolValue>("plugin:scrolloverview:shadow:enabled", "draw a shadow around each workspace card", false));
     addValue(makeShared<CIntValue>("plugin:scrolloverview:shadow:range", "workspace card shadow range", -1));
@@ -476,6 +482,10 @@ ELayout getLayout(PHLMONITOR monitor) {
         return ELayout::AUTO;
 
     return LAYOUT == "horizontal" ? ELayout::HORIZONTAL : ELayout::VERTICAL;
+}
+
+std::string getSubmapName() {
+    return getValue<std::string>("plugin:scrolloverview:submap_name");
 }
 
 bool getCrossMonitorDrag(PHLMONITOR monitor) {
@@ -533,6 +543,16 @@ int getWallpaperMode(PHLMONITOR monitor) {
     return std::clamp<int>(getValue<int>("plugin:scrolloverview:wallpaper", monitor), 0, 2);
 }
 
+EWallpaperLayer getWallpaperLayer(PHLMONITOR monitor) {
+    const auto LAYER = getValue<std::string>("plugin:scrolloverview:wallpaper_layer", monitor);
+    if (LAYER == "background")
+        return EWallpaperLayer::BACKGROUND;
+    if (LAYER == "bottom")
+        return EWallpaperLayer::BOTTOM;
+
+    return EWallpaperLayer::AUTO;
+}
+
 bool getBlur(PHLMONITOR monitor) {
     return getValue<bool>("plugin:scrolloverview:blur", monitor);
 }
@@ -564,8 +584,7 @@ int getShadowRenderPower(PHLMONITOR monitor) {
 std::optional<::Config::CGradientValueData> getShadowColor(PHLMONITOR monitor) {
     constexpr auto NAME = "plugin:scrolloverview:shadow:color";
 
-    const auto SETBYUSER = ::Config::mgr()->getConfigValue(NAME).setByUser;
-    if (!monitorValueData(NAME, monitor) && !(SETBYUSER && *SETBYUSER))
+    if (!monitorValueData(NAME, monitor) && !valueRef<::Config::IComplexConfigValue>(NAME).setByUser())
         return std::nullopt;
 
     return getValue<::Config::CGradientValueData>(NAME, monitor);
